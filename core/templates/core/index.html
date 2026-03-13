@@ -1,0 +1,184 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Assistant (RAG)</title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar for Uploads -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>CHAT with Image/Doc</h2>
+
+            </div>
+
+            <div class="upload-section">
+                <h3>Knowledge Base</h3>
+                <div class="upload-box" id="drop-zone">
+                    <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg">
+                    <div class="upload-icon">📄</div>
+                    <p>Click or drag PDF/Image</p>
+                </div>
+                <button id="upload-btn" class="btn primary-btn" disabled>Process Document</button>
+            </div>
+
+            <div id="upload-status" class="status-message"></div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-area">
+            <header class="chat-header">
+                <h1>Document Q&A</h1>
+
+            </header>
+
+            <div class="chat-container" id="chat-box">
+                <div class="message system">
+                    <div class="avatar">🤖</div>
+                    <div class="content">
+                        Hello! Please upload a PDF or Image document on the left to build the knowledge base, then ask
+                        me anything about it.
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <form id="chat-form" onsubmit="event.preventDefault();">
+                    <input type="text" id="chat-input" placeholder="Ask a question about the document..." required>
+                    <button type="submit" id="send-btn" class="btn icon-btn">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" />
+                            <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const uploadBtn = document.getElementById('upload-btn');
+        const uploadStatus = document.getElementById('upload-status');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatBox = document.getElementById('chat-box');
+
+        fileInput.addEventListener('change', () => {
+            uploadBtn.disabled = !fileInput.files.length;
+        });
+
+        let activeCollection = null;
+
+        uploadBtn.addEventListener('click', async () => {
+            if (!fileInput.files.length) return;
+
+            const formData = new FormData();
+            formData.append('document', fileInput.files[0]);
+
+            uploadStatus.textContent = 'Processing...';
+            uploadStatus.className = 'status-message info';
+            uploadBtn.disabled = true;
+
+            try {
+                const response = await fetch('/upload/', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    activeCollection = data.collection;
+                    uploadStatus.textContent = data.message;
+                    uploadStatus.className = 'status-message success';
+                } else {
+                    uploadStatus.textContent = `Error: ${data.message}`;
+                    uploadStatus.className = 'status-message error';
+                }
+            } catch (err) {
+                uploadStatus.textContent = 'Upload failed.';
+                uploadStatus.className = 'status-message error';
+            }
+            uploadBtn.disabled = false;
+        });
+
+        chatForm.addEventListener('submit', async () => {
+            const question = chatInput.value.trim();
+            if (!question) return;
+
+            // Disable input while thinking
+            chatInput.disabled = true;
+            document.getElementById('send-btn').disabled = true;
+
+            // Add user message to UI
+            addMessage(question, 'user');
+            chatInput.value = '';
+
+            // Add loading indicator with a unique ID
+            const loadingId = 'loading-' + Math.random().toString(36).substr(2, 9);
+            addMessage('Thinking...', 'system', true, loadingId);
+
+            const formData = new FormData();
+            formData.append('question', question);
+            if (activeCollection) {
+                formData.append('collection_name', activeCollection);
+            }
+
+            try {
+                const response = await fetch('/chat/', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                // Remove loading bubble specifically
+                const loadingBubble = document.getElementById(loadingId);
+                if (loadingBubble) loadingBubble.remove();
+
+                if (data.status === 'success') {
+                    addMessage(data.answer, 'system');
+                } else {
+                    addMessage(`Error: ${data.message}`, 'system error');
+                }
+            } catch (err) {
+                const loadingBubble = document.getElementById(loadingId);
+                if (loadingBubble) loadingBubble.remove();
+                addMessage('Failed to connect to LLM.', 'system error');
+            } finally {
+                // Re-enable input
+                chatInput.disabled = false;
+                document.getElementById('send-btn').disabled = false;
+                chatInput.focus();
+            }
+        });
+
+        function addMessage(text, sender, isLoading = false, forceId = null) {
+            const id = forceId || 'msg-' + Math.random().toString(36).substr(2, 9);
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${sender}`;
+            msgDiv.id = id;
+
+            const avatar = sender === 'user' ? '👤' : '🤖';
+
+            msgDiv.innerHTML = `
+                <div class="avatar">${avatar}</div>
+                <div class="content ${isLoading ? 'loading-pulse' : ''}">${text}</div>
+            `;
+
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return id;
+        }
+    </script>
+</body>
+
+</html>

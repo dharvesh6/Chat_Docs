@@ -1,4 +1,66 @@
-env/
-.env
+# Python bytecode
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environment
+env/
+venv/
+ENV/
+bin/
+lib/
+include/
+dist/
+build/
+*.egg-info/
+
+# Database
+db.sqlite3
+*.db
+*.sqlite3
+
+# Environment variables
+.env
+
+# Media and Uploads
+media/
+uploads/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+.project
+.pydevproject
+.settings/
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Large log files
+*.log
+logs/
+
+# Collected static files (if used)
+staticfiles/
+
+# Node (if any)
+node_modules/
+npm-debug.log*
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/

@@ -72,7 +72,7 @@ graph TD
 2.  **Vector Search**: Performs a similarity search in the specific document's collection, retrieving the top 3 most relevant chunks (`k=3`).
 3.  **Prompt Construction**: 
     *   Injects a strict "System Role" defining the AI as a "Document Data Extractor".
-    *   Rules forbid bolding, guessing, or using internal knowledge.
+    *   Rules forbid bolding, guessing, or using internal knowledge.ś
 4.  **Inference**: Generates a concise answer based solely on the retrieved context.
 
 ---
